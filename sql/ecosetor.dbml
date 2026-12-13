@@ -1,0 +1,84 @@
+// Tempel ke dbdiagram.io (atau pakai Import > PostgreSQL dengan sql/schema.sql)
+Table roles {
+  id serial [pk]
+  name varchar(30) [not null, unique]
+  description text
+}
+Table users {
+  id serial [pk]
+  role_id int [not null]
+  full_name varchar(100) [not null]
+  email varchar(100) [not null, unique]
+  password varchar(255) [not null]
+  phone varchar(20)
+  address text
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+}
+Table wallets {
+  id serial [pk]
+  user_id int [not null, unique]
+  balance numeric(14,2) [not null, default: 0]
+  updated_at timestamp [default: `now()`]
+}
+Table waste_categories {
+  id serial [pk]
+  name varchar(50) [not null, unique]
+  description text
+}
+Table waste_types {
+  id serial [pk]
+  category_id int [not null]
+  name varchar(100) [not null]
+  price_per_kg numeric(12,2) [not null]
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+}
+Table collection_points {
+  id serial [pk]
+  name varchar(100) [not null]
+  address text [not null]
+  latitude numeric(9,6)
+  longitude numeric(9,6)
+  open_hours varchar(60)
+  pengurus_id int
+}
+Table deposits {
+  id serial [pk]
+  nasabah_id int [not null]
+  pengurus_id int
+  collection_point_id int
+  method varchar(10) [default: 'antar']
+  status varchar(15) [default: 'pending']
+  total_amount numeric(14,2) [default: 0]
+  created_at timestamp [default: `now()`]
+}
+Table deposit_items {
+  deposit_id int [not null]
+  waste_type_id int [not null]
+  weight_kg numeric(10,2) [not null]
+  price_per_kg numeric(12,2) [not null]
+  subtotal numeric(14,2) [not null]
+  indexes { (deposit_id, waste_type_id) [pk] }
+}
+Table withdrawals {
+  id serial [pk]
+  wallet_id int [not null]
+  approved_by int
+  amount numeric(14,2) [not null]
+  method varchar(20) [default: 'tunai']
+  status varchar(15) [default: 'pending']
+  created_at timestamp [default: `now()`]
+}
+
+Ref: users.role_id > roles.id                       // one to many
+Ref: wallets.user_id - users.id                     // one to one
+Ref: waste_types.category_id > waste_categories.id  // one to many
+Ref: collection_points.pengurus_id > users.id
+Ref: deposits.nasabah_id > users.id
+Ref: deposits.pengurus_id > users.id
+Ref: deposits.collection_point_id > collection_points.id
+Ref: deposit_items.deposit_id > deposits.id         // many to many (pivot)
+Ref: deposit_items.waste_type_id > waste_types.id   // many to many (pivot)
+Ref: withdrawals.wallet_id > wallets.id
+Ref: withdrawals.approved_by > users.id
